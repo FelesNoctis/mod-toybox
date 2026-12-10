@@ -8,7 +8,7 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "Spell.h"
-#include "SpellHistory.h"
+__has_include("SpellHistory.h")
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringConvert.h"
@@ -95,7 +95,7 @@ void Notify(Player* player, std::string const& text)
 // Category cooldowns are kept per item, so the item has to be passed for them to count
 uint32 RemainingCooldown(Player* player, SpellInfo const* spellInfo, uint32 itemId)
 {
-    return player->GetSpellHistory()->GetRemainingCooldown(spellInfo, itemId);
+    return player->GetSpellCooldownDelay(spellInfo->Id);
 }
 
 void SendCooldown(Player* player, uint32 itemId, SpellInfo const* spellInfo)
@@ -348,7 +348,7 @@ void Toybox::UseToy(Player* player, uint32 itemId)
     if (!spellInfo || !proto)
         return;
 
-    if (player->GetSpellHistory()->HasCooldown(spellInfo, itemId))
+    if (player->HasSpellCooldown(spellInfo->Id))
     {
         SendCooldown(player, itemId, spellInfo);
         Notify(player, definition.Name + " isn't ready yet.");
@@ -415,7 +415,10 @@ void Toybox::OnSpellCast(Player* player, uint32 spellId)
 
     // The cooldown is on the item, so a cast with no item doesn't start it. StartCooldown only
     // tells the client in a few cases, so the packet is always sent here
-    player->GetSpellHistory()->StartCooldown(spellInfo, cast.ItemId);
+    uint32 cooldown = spellInfo->RecoveryTime ? spellInfo->RecoveryTime : spellInfo->CategoryRecoveryTime;
+    if (cooldown)
+        player->AddSpellCooldown(spellId, cast.ItemId, cooldown);
+        
     if (uint32 delay = RemainingCooldown(player, spellInfo, cast.ItemId))
     {
         WorldPacket data;
