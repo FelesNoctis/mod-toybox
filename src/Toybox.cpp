@@ -8,7 +8,6 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "Spell.h"
-__has_include("SpellHistory.h")
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringConvert.h"
@@ -18,6 +17,10 @@ __has_include("SpellHistory.h")
 #include "WorldSession.h"
 #include "WorldSessionMgr.h"
 #include <vector>
+
+#if __has_include("SpellHistory.h")
+#include "SpellHistory.h"
+#endif
 
 namespace
 {
@@ -418,7 +421,7 @@ void Toybox::OnSpellCast(Player* player, uint32 spellId)
     uint32 cooldown = spellInfo->RecoveryTime ? spellInfo->RecoveryTime : spellInfo->CategoryRecoveryTime;
     if (cooldown)
         player->AddSpellCooldown(spellId, cast.ItemId, cooldown);
-        
+
     if (uint32 delay = RemainingCooldown(player, spellInfo, cast.ItemId))
     {
         WorldPacket data;
